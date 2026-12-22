@@ -1,0 +1,83 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-canvas: #EEF2F6;
+  --color-surface: #FFFFFF;
+  --color-ink: #101B2D;
+  --color-ink-muted: #51607A;
+  --color-line: #D5DEE9;
+  --color-pass: #142442;
+  --color-pass-elevated: #1D3259;
+  --color-cobalt: #1D5BFF;
+  --color-cobalt-hover: #1448D6;
+  --color-credit: #0F8B6D;
+  --color-overdue: #D63D49;
+  --color-analog: #D98A16;
+}
+
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: var(--color-canvas);
+    background-image: radial-gradient(
+      circle at 100% 0%,
+      rgba(29, 91, 255, 0.06) 0%,
+      transparent 42%
+    );
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-cobalt);
+    outline-offset: 2px;
+  }
+}
+
+.tabular-nums-mono {
+  font-family: var(--font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Signature listening-club pass subtle vinyl/cassette groove texture */
+.club-pass-surface {
+  background-color: var(--color-pass);
+  background-image:
+    radial-gradient(circle at 92% 14%, rgba(29, 91, 255, 0.28), transparent 44%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.018) 0px,
+      rgba(255, 255, 255, 0.018) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
