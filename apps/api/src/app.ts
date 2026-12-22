@@ -19,3 +19,4 @@ export function createApp(deps: PaymentDeps = { supabase, drive: driveService })
 }
 
 export const app = createApp();
+export default app;
