@@ -35,4 +35,8 @@ In a second terminal, start the frontend with `npm run dev:web`. Build, test, an
 
 The web app targets GitHub Pages. The API targets Vercel by default and can use the Cloud Run Dockerfile fallback.
 
+## Scripts
+
+One-time Google Drive OAuth setup and historical bank statement import tools live in `scripts/`. See [scripts/README.md](scripts/README.md) for prerequisites, `--dry-run` previews, `--commit` imports, and sample CSV/JSON/OFX formats.
+
 See [AGENTS.md](AGENTS.md) for architecture invariants and exact repository conventions.
