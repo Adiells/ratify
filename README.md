@@ -64,8 +64,8 @@ ratify/
 │   └── supabase-keepalive.yml  # Ping leve a cada 5 dias para manter o tier gratuito ativo
 ├── apps/
 │   ├── api/                    # Backend Hono (Vercel Serverless + Dockerfile Cloud Run)
-│   │   ├── api/index.ts        # Entrypoint Vercel Serverless
 │   │   ├── src/
+│   │   │   ├── app.ts          # Entrypoint nativo Hono na Vercel (`export default app`)
 │   │   │   ├── middleware/     # Validação JWT Supabase e guarda de Admin
 │   │   │   ├── routes/         # Pagamentos, streaming privado de recibos e importação
 │   │   │   ├── services/       # Cliente Supabase Admin e serviço Google Drive OAuth2
