@@ -66,9 +66,10 @@ export function createPaymentRoutes(deps: PaymentDeps) {
       if (receipt instanceof File) {
         file = await deps.drive.uploadReceipt({ buffer: receiptBuffer!, mimeType: receipt.type, paidAt: parsed.data.paid_at, fileName: buildReceiptFileName(parsed.data.paid_at, target.display_name, parsed.data.amount_cents, extensionFor(receipt.type, receipt.name)) });
       }
-      const row = { member_id: targetId, paid_at: parsed.data.paid_at, amount_cents: parsed.data.amount_cents, unit_price_cents: price, months_credited: months, status: 'confirmed', source: parsed.data.member_id ? 'admin_manual' : 'member_submission', receipt_drive_file_id: file?.fileId ?? null, receipt_drive_url: file?.webViewLink ?? null, receipt_file_name: receipt instanceof File ? receipt.name : null, receipt_mime_type: receipt instanceof File ? receipt.type : null, notes: parsed.data.notes ?? null, created_by: member.id };
+      const row = { member_id: targetId, paid_at: parsed.data.paid_at, amount_cents: parsed.data.amount_cents, unit_price_cents: price, months_credited: months, status: 'confirmed', source: parsed.data.member_id ? 'admin_manual' : 'member_submission', receipt_drive_file_id: file?.fileId ?? null, receipt_drive_url: file?.webViewLink ?? null, receipt_file_name: receipt instanceof File ? receipt.name : null, receipt_mime_type: receipt instanceof File ? receipt.type : null, notes: parsed.data.notes ?? null, created_by: c.get('authUserId') };
       const inserted = await deps.supabase.from('payments').insert(row).select('*').single();
       if (inserted.error) {
+        console.error('Payment insert failed', inserted.error);
         if (file) { try { await deps.drive.deleteFile(file.fileId); } catch (cleanupError) { console.error('Failed to clean orphan Drive receipt', cleanupError); } }
         return c.json({ error: 'Payment insert failed' }, 500);
       }
@@ -136,8 +137,11 @@ export function createPaymentRoutes(deps: PaymentDeps) {
       const months = calculateMonthsCredited(item.amount_cents, price);
       if (dryRun) { results.push({ external_ref: item.external_ref, member_id: item.member_id, status: 'would_insert', months_credited: months }); known.add(item.external_ref); }
       else {
-        const write = await deps.supabase.from('payments').insert({ ...item, unit_price_cents: price, months_credited: months, status: 'confirmed', source: 'bank_import', created_by: c.get('member').id });
-        if (write.error) return c.json({ error: 'Import insert failed', external_ref: item.external_ref }, 500);
+        const write = await deps.supabase.from('payments').insert({ ...item, unit_price_cents: price, months_credited: months, status: 'confirmed', source: 'bank_import', created_by: c.get('authUserId') });
+        if (write.error) {
+          console.error('Import insert failed', write.error);
+          return c.json({ error: 'Import insert failed', external_ref: item.external_ref }, 500);
+        }
         known.add(item.external_ref);
         results.push({ external_ref: item.external_ref, member_id: item.member_id, status: 'inserted', months_credited: months });
       }
