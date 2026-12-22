@@ -30,6 +30,8 @@ import {
 interface PaymentModalProps {
   open: boolean;
   balance: MemberBalance | null;
+  members?: MemberBalance[];
+  currentMemberId?: string;
   pricingHistory: PlanPricing[];
   currentShareCents: number;
   onClose: () => void;
@@ -52,11 +54,15 @@ function getApplicablePriceCents(
 export function PaymentModal({
   open,
   balance,
+  members = [],
+  currentMemberId,
   pricingHistory,
   currentShareCents,
   onClose,
   onSuccess,
 }: PaymentModalProps) {
+  const defaultMemberId = currentMemberId || balance?.member_id || '';
+  const [selectedMemberId, setSelectedMemberId] = useState<string>(defaultMemberId);
   const [paidAt, setPaidAt] = useState<string>(getTodayIso);
   const [amountInput, setAmountInput] = useState<string>(() =>
     centsToInputValue(currentShareCents),
@@ -71,13 +77,24 @@ export function PaymentModal({
 
   useEffect(() => {
     if (open) {
+      setSelectedMemberId(currentMemberId || balance?.member_id || '');
       setPaidAt(getTodayIso());
       setAmountInput(centsToInputValue(currentShareCents));
       setNotes('');
       setFile(null);
       setError(null);
     }
-  }, [open, currentShareCents]);
+  }, [open, currentShareCents, currentMemberId, balance?.member_id]);
+
+  const targetBalance = useMemo(() => {
+    if (!selectedMemberId) return balance;
+    return members.find((m) => m.member_id === selectedMemberId) ?? balance;
+  }, [members, selectedMemberId, balance]);
+
+  const isPayingForOther =
+    Boolean(selectedMemberId) &&
+    Boolean(defaultMemberId) &&
+    selectedMemberId !== defaultMemberId;
 
   useEffect(() => {
     if (!file || !file.type.startsWith('image/')) {
@@ -115,9 +132,9 @@ export function PaymentModal({
         parsedAmountCents,
         unitPriceCents,
       );
-      const currentCredited = balance?.total_months_credited ?? 0;
-      const monthsDue = balance?.months_due ?? 0;
-      const joinedMonth = balance?.joined_month ?? getCurrentMonthIso();
+      const currentCredited = targetBalance?.total_months_credited ?? 0;
+      const monthsDue = targetBalance?.months_due ?? 0;
+      const joinedMonth = targetBalance?.joined_month ?? getCurrentMonthIso();
 
       const projected = computeBalanceSummary({
         totalMonthsCredited: currentCredited + addedMonths,
@@ -130,7 +147,7 @@ export function PaymentModal({
     } catch {
       return null;
     }
-  }, [parsedAmountCents, unitPriceCents, balance, currentShareCents]);
+  }, [parsedAmountCents, unitPriceCents, targetBalance, currentShareCents]);
 
   if (!open) return null;
 
@@ -181,6 +198,9 @@ export function PaymentModal({
       const formData = new FormData();
       formData.append('paid_at', paidAt);
       formData.append('amount_cents', String(parsedAmountCents));
+      if (isPayingForOther && selectedMemberId) {
+        formData.append('member_id', selectedMemberId);
+      }
       if (notes.trim()) {
         formData.append('notes', notes.trim());
       }
@@ -200,11 +220,11 @@ export function PaymentModal({
     }
   }
 
-  const quickPresets = [1, 3, 6];
+  const quickPresets = [1, 2, 3, 6];
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-end justify-center bg-ink/65 p-0 backdrop-blur-xs sm:items-center sm:p-4"
+      className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-xs sm:items-center sm:p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="payment-modal-title"
@@ -212,7 +232,11 @@ export function PaymentModal({
         if (e.target === e.currentTarget && !submitting) onClose();
       }}
     >
-      <div className="flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-2xl sm:rounded-3xl">
+      <div className="animate-sheet-up flex max-h-[94dvh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-line bg-surface shadow-2xl sm:rounded-3xl">
+        {/* Mobile sheet drag handle */}
+        <div className="flex justify-center pt-2.5 sm:hidden" aria-hidden="true">
+          <div className="h-1 w-10 rounded-full bg-line" />
+        </div>
         {/* Header */}
         <div className="flex items-center justify-between border-b border-line px-5 py-4 sm:px-6">
           <div>
@@ -249,6 +273,37 @@ export function PaymentModal({
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
               <span>{error}</span>
+            </div>
+          ) : null}
+
+          {members.length > 1 ? (
+            <div>
+              <label
+                htmlFor="payment-beneficiary"
+                className="mb-1.5 block text-xs font-semibold uppercase tracking-wider text-ink-muted"
+              >
+                Para quem é este pagamento?
+              </label>
+              <select
+                id="payment-beneficiary"
+                value={selectedMemberId}
+                onChange={(e) => setSelectedMemberId(e.target.value)}
+                className="w-full rounded-xl border border-line bg-surface px-3.5 py-2.5 text-sm font-semibold text-ink focus:border-cobalt focus:outline-none"
+              >
+                {members.map((m) => (
+                  <option key={m.member_id} value={m.member_id}>
+                    {m.member_id === defaultMemberId
+                      ? `${m.display_name} (você)`
+                      : m.display_name}
+                  </option>
+                ))}
+              </select>
+              {isPayingForOther && targetBalance ? (
+                <p className="mt-1.5 text-xs font-medium text-cobalt">
+                  Os créditos serão adicionados no saldo de{' '}
+                  <strong>{targetBalance.display_name}</strong> e registrados como pagos por você.
+                </p>
+              ) : null}
             </div>
           ) : null}
 

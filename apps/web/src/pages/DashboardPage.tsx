@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertCircle,
-  CheckCircle2,
   FileImage,
-  Loader2,
   Plus,
   Receipt,
   RefreshCw,
@@ -20,10 +18,12 @@ import type {
   PlanPricing,
 } from '@ratify/shared';
 import { ClubPassHero } from '../components/ClubPassHero';
+import { DashboardSkeleton } from '../components/DashboardSkeleton';
 import { Layout } from '../components/Layout';
 import { PaymentModal } from '../components/PaymentModal';
 import { PixCopyCard } from '../components/PixCopyCard';
 import { ReceiptModal } from '../components/ReceiptModal';
+import { useToast } from '../components/ToastProvider';
 import { useAuth } from '../context/AuthContext';
 import {
   deriveBalanceStatus,
@@ -39,6 +39,7 @@ import { supabase } from '../lib/supabase';
 
 export function DashboardPage() {
   const { member } = useAuth();
+  const { showToast } = useToast();
   const [balances, setBalances] = useState<MemberBalance[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
   const [pricing, setPricing] = useState<PlanPricing[]>([]);
@@ -50,7 +51,6 @@ export function DashboardPage() {
     id: string;
     fileName: string | null;
   } | null>(null);
-  const [successToast, setSuccessToast] = useState<string | null>(null);
 
   const loadDashboard = useCallback(async () => {
     if (!supabase || !member) return;
@@ -132,23 +132,12 @@ export function DashboardPage() {
   const groupName = settings.group_name || 'Spotify Família';
 
   function handlePaymentCreated() {
-    setSuccessToast('Pagamento registrado e creditado no seu saldo.');
-    window.setTimeout(() => setSuccessToast(null), 5000);
+    showToast('Pagamento registrado e creditado no seu saldo.', 'success');
     void loadDashboard();
   }
 
   return (
     <Layout groupName={groupName}>
-      {successToast ? (
-        <div
-          role="status"
-          className="mb-5 flex items-center gap-2.5 rounded-2xl border border-credit/30 bg-credit/10 px-4 py-3 text-sm font-semibold text-credit"
-        >
-          <CheckCircle2 className="h-4 w-4 shrink-0" />
-          <span>{successToast}</span>
-        </div>
-      ) : null}
-
       {error ? (
         <div
           role="alert"
@@ -173,10 +162,7 @@ export function DashboardPage() {
       ) : null}
 
       {loading ? (
-        <div className="flex min-h-[360px] flex-col items-center justify-center gap-3 text-ink-muted">
-          <Loader2 className="h-7 w-7 animate-spin text-cobalt" />
-          <p className="text-sm font-medium">Carregando seu saldo...</p>
-        </div>
+        <DashboardSkeleton />
       ) : (
         <div className="space-y-6">
           {/* Hero: Signature Club Pass + PIX Copy Card */}
@@ -187,6 +173,7 @@ export function DashboardPage() {
                 groupName={groupName}
                 balance={myBalance}
                 currentShareCents={currentShareCents}
+                dueDay={settings.due_day || '14'}
                 onOpenPaymentModal={() => setPaymentModalOpen(true)}
               />
             </div>
@@ -194,7 +181,8 @@ export function DashboardPage() {
             <PixCopyCard
               pixKey={settings.pix_key || ''}
               pixHolder={settings.pix_holder || ''}
-              dueDay={settings.due_day || ''}
+              dueDay={settings.due_day || '14'}
+              currentShareCents={currentShareCents}
             />
           </div>
 
@@ -413,6 +401,8 @@ export function DashboardPage() {
       <PaymentModal
         open={paymentModalOpen}
         balance={myBalance}
+        members={balances}
+        currentMemberId={member?.id}
         pricingHistory={pricing}
         currentShareCents={currentShareCents}
         onClose={() => setPaymentModalOpen(false)}

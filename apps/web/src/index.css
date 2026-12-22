@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
   --font-display: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
@@ -7,6 +9,7 @@
 
   --color-canvas: #EEF2F6;
   --color-surface: #FFFFFF;
+  --color-surface-elevated: #F8FAFC;
   --color-ink: #101B2D;
   --color-ink-muted: #51607A;
   --color-line: #D5DEE9;
@@ -19,6 +22,22 @@
   --color-analog: #D98A16;
 }
 
+.dark {
+  --color-canvas: #0B1220;
+  --color-surface: #111B2E;
+  --color-surface-elevated: #172540;
+  --color-ink: #EDF2FA;
+  --color-ink-muted: #94A3BD;
+  --color-line: rgba(255, 255, 255, 0.1);
+  --color-pass: #13223D;
+  --color-pass-elevated: #1C3156;
+  --color-cobalt: #4F83FF;
+  --color-cobalt-hover: #3B70F2;
+  --color-credit: #24C79B;
+  --color-overdue: #F25F6C;
+  --color-analog: #F0A93B;
+}
+
 @layer base {
   html {
     background-color: var(--color-canvas);
@@ -26,6 +45,7 @@
     font-family: var(--font-sans);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    transition: background-color 180ms ease, color 180ms ease;
   }
 
   body {
@@ -34,9 +54,15 @@
     background-color: var(--color-canvas);
     background-image: radial-gradient(
       circle at 100% 0%,
-      rgba(29, 91, 255, 0.06) 0%,
-      transparent 42%
+      rgba(29, 91, 255, 0.065) 0%,
+      transparent 44%
     );
+  }
+
+  .dark body {
+    background-image:
+      radial-gradient(circle at 95% 0%, rgba(79, 131, 255, 0.14) 0%, transparent 42%),
+      radial-gradient(circle at 0% 100%, rgba(36, 199, 155, 0.07) 0%, transparent 40%);
   }
 
   h1,
@@ -64,11 +90,74 @@
     radial-gradient(circle at 92% 14%, rgba(29, 91, 255, 0.28), transparent 44%),
     repeating-linear-gradient(
       -45deg,
-      rgba(255, 255, 255, 0.018) 0px,
-      rgba(255, 255, 255, 0.018) 1px,
+      rgba(255, 255, 255, 0.02) 0px,
+      rgba(255, 255, 255, 0.02) 1px,
       transparent 1px,
       transparent 9px
     );
+}
+
+.dark .club-pass-surface {
+  background-image:
+    radial-gradient(circle at 92% 14%, rgba(79, 131, 255, 0.24), transparent 46%),
+    radial-gradient(circle at 10% 90%, rgba(36, 199, 155, 0.12), transparent 40%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(255, 255, 255, 0.022) 0px,
+      rgba(255, 255, 255, 0.022) 1px,
+      transparent 1px,
+      transparent 9px
+    );
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes sheetUp {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.animate-fade-up {
+  animation: fadeUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-sheet-up {
+  animation: sheetUp 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.skeleton-shimmer {
+  background: linear-gradient(
+    90deg,
+    rgba(148, 163, 189, 0.12) 25%,
+    rgba(148, 163, 189, 0.24) 50%,
+    rgba(148, 163, 189, 0.12) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite linear;
 }
 
 @media (prefers-reduced-motion: reduce) {

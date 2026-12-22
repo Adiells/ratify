@@ -1220,7 +1220,7 @@ export function AdminPage() {
       {/* Edit Payment Modal */}
       {editingPayment ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-payment-title"
@@ -1310,7 +1310,7 @@ export function AdminPage() {
       {/* Revert Payment Modal */}
       {revertingPayment ? (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/65 p-4 backdrop-blur-xs"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
           role="dialog"
           aria-modal="true"
           aria-labelledby="revert-payment-title"
