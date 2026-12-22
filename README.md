@@ -43,7 +43,7 @@ API workspace checks can be run with `npm run typecheck --workspace=apps/api`, `
 
 ## Deployment
 
-The web app targets GitHub Pages. `.github/workflows/deploy-pages.yml` builds `packages/shared` and `apps/web` and deploys `apps/web/dist` on pushes to `main` or manual dispatch. Configure repository variables (or secrets) `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_BASE_URL`; the workflow sets `VITE_BASE_PATH` to `/ratify/`.
+The web app targets GitHub Pages with custom domain `https://ratify.adiels.me` (`apps/web/public/CNAME`). `.github/workflows/deploy-pages.yml` builds `packages/shared` and `apps/web` and deploys `apps/web/dist` on pushes to `main` or manual dispatch. Configure repository variables (or secrets) `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_BASE_URL`; the workflow sets `VITE_BASE_PATH` to `/`.
 
 The API targets Vercel by default and can use the Cloud Run Dockerfile fallback.
 
