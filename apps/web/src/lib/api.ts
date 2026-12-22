@@ -1,4 +1,5 @@
 import type {
+  CreateInvoiceResponse,
   CreatePaymentResponse,
   ImportStatementRequest,
   ImportStatementResponse,
@@ -173,4 +174,51 @@ export async function importStatement(
   }
 
   return (await response.json()) as ImportStatementResponse;
+}
+
+export async function submitInvoice(
+  formData: FormData,
+): Promise<CreateInvoiceResponse> {
+  const token = await getAccessToken();
+  const response = await fetch(buildApiUrl('/api/invoices'), {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${token}`,
+    },
+    body: formData,
+  });
+
+  if (!response.ok) {
+    throw new ApiError(await extractErrorMessage(response), response.status);
+  }
+
+  return (await response.json()) as CreateInvoiceResponse;
+}
+
+export async function fetchInvoiceReceiptBlobUrl(
+  invoiceId: string,
+): Promise<{ url: string; mimeType: string }> {
+  const token = await getAccessToken();
+  const response = await fetch(
+    buildApiUrl(`/api/invoices/${encodeURIComponent(invoiceId)}/receipt`),
+    {
+      method: 'GET',
+      headers: {
+        Authorization: `Bearer ${token}`,
+      },
+    },
+  );
+
+  if (!response.ok) {
+    throw new ApiError(await extractErrorMessage(response), response.status);
+  }
+
+  const blob = await response.blob();
+  const mimeType =
+    response.headers.get('content-type')?.split(';')[0]?.trim() ||
+    blob.type ||
+    'application/octet-stream';
+
+  const url = URL.createObjectURL(blob);
+  return { url, mimeType };
 }

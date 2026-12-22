@@ -1,9 +1,13 @@
 import { useEffect, useState } from 'react';
 import { Download, ExternalLink, FileText, Loader2, X } from 'lucide-react';
-import { fetchReceiptBlobUrl } from '../lib/api';
+import {
+  fetchInvoiceReceiptBlobUrl,
+  fetchReceiptBlobUrl,
+} from '../lib/api';
 
 interface ReceiptModalProps {
   paymentId: string | null;
+  kind?: 'payment' | 'invoice';
   fileName?: string | null;
   externalDriveUrl?: string | null;
   onClose: () => void;
@@ -11,6 +15,7 @@ interface ReceiptModalProps {
 
 export function ReceiptModal({
   paymentId,
+  kind = 'payment',
   fileName,
   externalDriveUrl,
   onClose,
@@ -30,7 +35,10 @@ export function ReceiptModal({
     setBlobUrl(null);
     setMimeType('');
 
-    fetchReceiptBlobUrl(paymentId)
+    const fetcher =
+      kind === 'invoice' ? fetchInvoiceReceiptBlobUrl : fetchReceiptBlobUrl;
+
+    fetcher(paymentId)
       .then(({ url, mimeType: fetchedMime }) => {
         if (revoked) {
           URL.revokeObjectURL(url);
@@ -61,7 +69,7 @@ export function ReceiptModal({
         URL.revokeObjectURL(createdUrl);
       }
     };
-  }, [paymentId]);
+  }, [paymentId, kind]);
 
   useEffect(() => {
     if (!paymentId) return;

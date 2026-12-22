@@ -11,6 +11,7 @@ import {
   Receipt,
   RotateCcw,
   Save,
+  Send,
   Settings,
   Users,
   Wallet,
@@ -26,8 +27,10 @@ import type {
   MemberBalance,
   MemberRole,
   Payment,
+  PlanInvoice,
   PlanPricing,
 } from '@ratify/shared';
+import { AdminInvoicesTab } from '../components/admin/AdminInvoicesTab';
 import { AdminStatementImport } from '../components/admin/AdminStatementImport';
 import { Layout } from '../components/Layout';
 import { ReceiptModal } from '../components/ReceiptModal';
@@ -48,7 +51,7 @@ import {
 } from '../lib/format';
 import { supabase } from '../lib/supabase';
 
-type AdminTab = 'overview' | 'payments' | 'members' | 'pricing' | 'import';
+type AdminTab = 'overview' | 'payments' | 'invoices' | 'members' | 'pricing' | 'import';
 
 interface MemberFormState {
   id: string | null;
@@ -75,6 +78,7 @@ export function AdminPage() {
   const [balances, setBalances] = useState<MemberBalance[]>([]);
   const [members, setMembers] = useState<Member[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [invoices, setInvoices] = useState<PlanInvoice[]>([]);
   const [pricing, setPricing] = useState<PlanPricing[]>([]);
   const [settingsForm, setSettingsForm] = useState({
     group_name: '',
@@ -93,6 +97,7 @@ export function AdminPage() {
   // Modals
   const [receiptTarget, setReceiptTarget] = useState<{
     id: string;
+    kind?: 'payment' | 'invoice';
     fileName: string | null;
     driveUrl: string | null;
   } | null>(null);
@@ -129,7 +134,7 @@ export function AdminPage() {
     setError(null);
 
     try {
-      const [balancesRes, membersRes, paymentsRes, pricingRes, settingsRes] =
+      const [balancesRes, membersRes, paymentsRes, invoicesRes, pricingRes, settingsRes] =
         await Promise.all([
           supabase
             .from('member_balances')
@@ -146,6 +151,11 @@ export function AdminPage() {
             .order('created_at', { ascending: false })
             .limit(200),
           supabase
+            .from('plan_invoices')
+            .select('*')
+            .order('billing_month', { ascending: false })
+            .limit(24),
+          supabase
             .from('plan_pricing')
             .select('*')
             .order('effective_from', { ascending: false }),
@@ -155,6 +165,7 @@ export function AdminPage() {
       if (balancesRes.error) throw balancesRes.error;
       if (membersRes.error) throw membersRes.error;
       if (paymentsRes.error) throw paymentsRes.error;
+      if (invoicesRes.error) throw invoicesRes.error;
       if (pricingRes.error) throw pricingRes.error;
       if (settingsRes.error) throw settingsRes.error;
 
@@ -168,6 +179,15 @@ export function AdminPage() {
         (paymentsRes.data ?? []).map((r) =>
           normalizePayment(r as Record<string, unknown>),
         ),
+      );
+      setInvoices(
+        ((invoicesRes.data ?? []) as PlanInvoice[]).map((inv) => ({
+          ...inv,
+          amount_cents: Number(inv.amount_cents),
+          notified_emails: Array.isArray(inv.notified_emails)
+            ? inv.notified_emails
+            : [],
+        })),
       );
 
       const normalizedPricing = ((pricingRes.data ?? []) as PlanPricing[]).map(
@@ -436,6 +456,7 @@ export function AdminPage() {
   const tabs: Array<{ id: AdminTab; label: string; icon: typeof Wallet }> = [
     { id: 'overview', label: 'Resumo do grupo', icon: Wallet },
     { id: 'payments', label: 'Pagamentos', icon: Receipt },
+    { id: 'invoices', label: 'Faturas Spotify', icon: Send },
     { id: 'members', label: 'Participantes', icon: Users },
     { id: 'pricing', label: 'Preço e PIX', icon: Settings },
     { id: 'import', label: 'Importar extrato', icon: FileSpreadsheet },
@@ -1206,6 +1227,23 @@ export function AdminPage() {
           </div>
         ) : null}
 
+        {/* TAB 2B: SPOTIFY MONTHLY INVOICES */}
+        {!loading && activeTab === 'invoices' ? (
+          <AdminInvoicesTab
+            invoices={invoices}
+            defaultTotalCents={pricing[0]?.total_plan_cents ?? 4090}
+            onRefresh={loadAdminData}
+            onOpenReceipt={(inv) =>
+              setReceiptTarget({
+                id: inv.id,
+                kind: 'invoice',
+                fileName: inv.receipt_file_name,
+                driveUrl: inv.receipt_drive_url,
+              })
+            }
+          />
+        ) : null}
+
         {/* TAB 5: STATEMENT IMPORT */}
         {!loading && activeTab === 'import' ? (
           <div className="rounded-3xl border border-line bg-surface p-5 shadow-xs sm:p-6">
@@ -1387,6 +1425,7 @@ export function AdminPage() {
 
       <ReceiptModal
         paymentId={receiptTarget?.id ?? null}
+        kind={receiptTarget?.kind ?? 'payment'}
         fileName={receiptTarget?.fileName ?? null}
         externalDriveUrl={receiptTarget?.driveUrl ?? null}
         onClose={() => setReceiptTarget(null)}

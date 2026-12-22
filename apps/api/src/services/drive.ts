@@ -6,6 +6,7 @@ export const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 export interface DriveService {
   uploadReceipt(input: { buffer: Buffer; mimeType: string; fileName: string; paidAt: string }): Promise<{ fileId: string; webViewLink: string | null }>;
+  uploadInvoiceReceipt?(input: { buffer: Buffer; mimeType: string; fileName: string; billingMonth: string }): Promise<{ fileId: string; webViewLink: string | null }>;
   deleteFile(fileId: string): Promise<void>;
   streamReceipt(fileId: string): Promise<{ stream: Readable; mimeType: string; name: string }>;
 }
@@ -36,6 +37,14 @@ function createDriveService(): DriveService {
       const yearId = await ensureFolder(year, config.GOOGLE_DRIVE_FOLDER_ID);
       const monthId = await ensureFolder(month, yearId);
       const result = await drive.files.create({ requestBody: { name: fileName, parents: [monthId] }, media: { mimeType, body: Readable.from(buffer) }, fields: 'id,webViewLink' });
+      if (!result.data.id) throw new Error('Google Drive did not return a file id');
+      return { fileId: result.data.id, webViewLink: result.data.webViewLink ?? null };
+    },
+    async uploadInvoiceReceipt({ buffer, mimeType, fileName, billingMonth }) {
+      const year = billingMonth.slice(0, 4);
+      const invoicesRootId = await ensureFolder('Faturas', config.GOOGLE_DRIVE_FOLDER_ID);
+      const yearId = await ensureFolder(year, invoicesRootId);
+      const result = await drive.files.create({ requestBody: { name: fileName, parents: [yearId] }, media: { mimeType, body: Readable.from(buffer) }, fields: 'id,webViewLink' });
       if (!result.data.id) throw new Error('Google Drive did not return a file id');
       return { fileId: result.data.id, webViewLink: result.data.webViewLink ?? null };
     },
