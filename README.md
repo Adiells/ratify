@@ -36,6 +36,8 @@
   - Server-validated receipt uploads (JPG, PNG, WebP, or PDF up to 5 MB) stored in `YYYY/MM` subfolders inside a private Google Drive folder using standardized filenames (`YYYY-MM-DD_Member-Name_R$XX-XX.<ext>`).
   - Uses **OAuth2 with the minimal `drive.file` scope** (the app can only access the folder and files it creates) with automatic orphan-file rollback if the database insert fails.
   - Receipts stay private in Drive and are streamed in-app through `GET /api/payments/:id/receipt`, restricted to admins and the payment owner.
+- **Monthly Spotify Invoice Forwarding (Admin → Members)**:
+  - Admins can upload the monthly Spotify Family invoice receipt (stored in `Faturas/YYYY/` on private Google Drive), display it transparently on every active member's dashboard, and automatically email the receipt as an attachment to all active members via **Resend** (`RESEND_API_KEY` + `RESEND_FROM_EMAIL`).
 - **Immediate Credit with Admin Audit & Statement Import**:
   - Member submissions are credited immediately (`confirmed`); admins can inspect receipts, edit amounts/dates (recalculating credits server-side), or soft-revert entries (`reverted` + required reason) without ever hard-deleting payment history.
   - Admin panel for member management (`pix_aliases`), plan pricing updates, PIX/due-day settings, and batch bank statement imports (**CSV, JSON, and OFX**) with `--dry-run` previews and idempotent deduplication via `external_ref`.

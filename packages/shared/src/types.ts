@@ -133,3 +133,30 @@ export interface ImportStatementResponse {
     months_credited?: number;
   }>;
 }
+
+export interface PlanInvoice {
+  id: string;
+  billing_month: string; // YYYY-MM-01
+  paid_at: string; // YYYY-MM-DD
+  amount_cents: number;
+  receipt_drive_file_id: string;
+  receipt_drive_url: string | null;
+  receipt_file_name: string;
+  receipt_mime_type: string;
+  notes: string | null;
+  notified_emails: string[];
+  notified_at: string | null;
+  created_by: string | null;
+  created_at: string;
+}
+
+export interface InvoiceEmailDelivery {
+  sent: string[];
+  skipped: string[];
+  error?: string;
+}
+
+export interface CreateInvoiceResponse {
+  invoice: PlanInvoice;
+  email_delivery: InvoiceEmailDelivery;
+}

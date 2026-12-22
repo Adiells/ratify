@@ -15,6 +15,7 @@ import type {
   AppSetting,
   MemberBalance,
   Payment,
+  PlanInvoice,
   PlanPricing,
 } from '@ratify/shared';
 import { ClubPassHero } from '../components/ClubPassHero';
@@ -28,6 +29,7 @@ import { useAuth } from '../context/AuthContext';
 import {
   deriveBalanceStatus,
   formatDateBr,
+  formatMonthShort,
   formatMonthsDecimal,
   formatRelativeDateBr,
   getInitials,
@@ -42,6 +44,7 @@ export function DashboardPage() {
   const { showToast } = useToast();
   const [balances, setBalances] = useState<MemberBalance[]>([]);
   const [payments, setPayments] = useState<Payment[]>([]);
+  const [invoices, setInvoices] = useState<PlanInvoice[]>([]);
   const [pricing, setPricing] = useState<PlanPricing[]>([]);
   const [settings, setSettings] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
@@ -49,6 +52,7 @@ export function DashboardPage() {
   const [paymentModalOpen, setPaymentModalOpen] = useState(false);
   const [receiptTarget, setReceiptTarget] = useState<{
     id: string;
+    kind?: 'payment' | 'invoice';
     fileName: string | null;
   } | null>(null);
 
@@ -57,7 +61,7 @@ export function DashboardPage() {
     setError(null);
 
     try {
-      const [balancesRes, paymentsRes, pricingRes, settingsRes] =
+      const [balancesRes, paymentsRes, invoicesRes, pricingRes, settingsRes] =
         await Promise.all([
           supabase
             .from('member_balances')
@@ -71,6 +75,11 @@ export function DashboardPage() {
             .order('paid_at', { ascending: false })
             .order('created_at', { ascending: false }),
           supabase
+            .from('plan_invoices')
+            .select('*')
+            .order('billing_month', { ascending: false })
+            .limit(6),
+          supabase
             .from('plan_pricing')
             .select('*')
             .order('effective_from', { ascending: false }),
@@ -79,6 +88,7 @@ export function DashboardPage() {
 
       if (balancesRes.error) throw balancesRes.error;
       if (paymentsRes.error) throw paymentsRes.error;
+      if (invoicesRes.error) throw invoicesRes.error;
       if (pricingRes.error) throw pricingRes.error;
       if (settingsRes.error) throw settingsRes.error;
 
@@ -91,6 +101,12 @@ export function DashboardPage() {
         (paymentsRes.data ?? []).map((row) =>
           normalizePayment(row as Record<string, unknown>),
         ),
+      );
+      setInvoices(
+        ((invoicesRes.data ?? []) as PlanInvoice[]).map((inv) => ({
+          ...inv,
+          amount_cents: Number(inv.amount_cents),
+        })),
       );
       setPricing(
         ((pricingRes.data ?? []) as PlanPricing[]).map((row) => ({
@@ -178,12 +194,52 @@ export function DashboardPage() {
               />
             </div>
 
-            <PixCopyCard
-              pixKey={settings.pix_key || ''}
-              pixHolder={settings.pix_holder || ''}
-              dueDay={settings.due_day || '14'}
-              currentShareCents={currentShareCents}
-            />
+            <div className="space-y-5">
+              <PixCopyCard
+                pixKey={settings.pix_key || ''}
+                pixHolder={settings.pix_holder || ''}
+                dueDay={settings.due_day || '14'}
+                currentShareCents={currentShareCents}
+              />
+
+              {invoices.length > 0 ? (
+                <section
+                  aria-label="Fatura mensal do Spotify"
+                  className="rounded-3xl border border-line bg-surface p-5 shadow-xs"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-credit">
+                        Fatura do Spotify paga
+                      </p>
+                      <h2 className="mt-0.5 font-display text-base font-bold text-ink">
+                        {formatMonthShort(invoices[0].billing_month)} ·{' '}
+                        <span className="tabular-nums-mono">
+                          {formatCurrencyBrl(invoices[0].amount_cents)}
+                        </span>
+                      </h2>
+                      <p className="mt-0.5 text-xs text-ink-muted">
+                        Quitada em {formatDateBr(invoices[0].paid_at)}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setReceiptTarget({
+                          id: invoices[0].id,
+                          kind: 'invoice',
+                          fileName: invoices[0].receipt_file_name,
+                        })
+                      }
+                      className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-line bg-canvas px-3 py-2 text-xs font-semibold text-ink transition-colors hover:border-cobalt/40 hover:text-cobalt cursor-pointer"
+                    >
+                      <FileImage className="h-3.5 w-3.5" />
+                      <span>Comprovante</span>
+                    </button>
+                  </div>
+                </section>
+              ) : null}
+            </div>
           </div>
 
           {/* Lower Content: Payment History + Group Overview */}
@@ -411,6 +467,7 @@ export function DashboardPage() {
 
       <ReceiptModal
         paymentId={receiptTarget?.id ?? null}
+        kind={receiptTarget?.kind ?? 'payment'}
         fileName={receiptTarget?.fileName ?? null}
         onClose={() => setReceiptTarget(null)}
       />
