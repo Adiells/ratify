@@ -31,8 +31,16 @@ npm run dev:api
 
 In a second terminal, start the frontend with `npm run dev:web`. Build, test, and typecheck workspace packages with `npm run build`, `npm test`, and `npm run typecheck`.
 
+## Database
+
+Apply migrations from `supabase/migrations` with the Supabase CLI. The initial migration creates the non-exposed `private` schema, all `public` tables with RLS enabled, the `member_balances` view (`security_invoker = true`), and seed rows for `plan_pricing` and `app_settings`.
+
 ## Deployment
 
-The web app targets GitHub Pages. The API targets Vercel by default and can use the Cloud Run Dockerfile fallback.
+The web app targets GitHub Pages. `.github/workflows/deploy-pages.yml` builds `packages/shared` and `apps/web` and deploys `apps/web/dist` on pushes to `main` or manual dispatch. Configure repository variables (or secrets) `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_BASE_URL`; the workflow sets `VITE_BASE_PATH` to `/ratify/`.
+
+The API targets Vercel by default and can use the Cloud Run Dockerfile fallback.
+
+`.github/workflows/supabase-keepalive.yml` pings the Supabase REST API every five days to keep the free-tier project active. Configure repository secrets `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
 See [AGENTS.md](AGENTS.md) for architecture invariants and exact repository conventions.
