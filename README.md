@@ -35,6 +35,12 @@ In a second terminal, start the frontend with `npm run dev:web`. Build, test, an
 
 Apply migrations from `supabase/migrations` with the Supabase CLI. The initial migration creates the non-exposed `private` schema, all `public` tables with RLS enabled, the `member_balances` view (`security_invoker = true`), and seed rows for `plan_pricing` and `app_settings`.
 
+## API
+
+The API requires `SUPABASE_URL`, the server-only `SUPABASE_SECRET_KEY`, Google OAuth client credentials, a Drive refresh token, and a private Drive folder ID. `CORS_ORIGIN` accepts a comma-separated origin list (use `*` for local development); `PORT` defaults to `8080`. Keep these values on the server. The Drive OAuth grant uses the `drive.file` scope. Receipts are proxied through the authenticated API.
+
+API workspace checks can be run with `npm run typecheck --workspace=apps/api`, `npm run build --workspace=apps/api`, and `npm test --workspace=apps/api`.
+
 ## Deployment
 
 The web app targets GitHub Pages. `.github/workflows/deploy-pages.yml` builds `packages/shared` and `apps/web` and deploys `apps/web/dist` on pushes to `main` or manual dispatch. Configure repository variables (or secrets) `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_BASE_URL`; the workflow sets `VITE_BASE_PATH` to `/ratify/`.

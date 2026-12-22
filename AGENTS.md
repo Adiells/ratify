@@ -31,6 +31,7 @@ npm run dev:web
 - Member submissions are immediately credited with `status = 'confirmed'`. Admins edit or soft-revert them using `status = 'reverted'` and `reverted_reason`; never hard-delete payments.
 - `members.user_id` is nullable so historical statements can be imported before members sign in. A database trigger links accounts by lowercase email on signup.
 - Google Drive credentials stay server-side and use an OAuth2 refresh token with only `https://www.googleapis.com/auth/drive.file`. Do not use a Service Account on a personal `@gmail.com` account (0 GB quota). Keep receipts private and stream them through `GET /api/payments/:id/receipt`.
+- API runtime variables are listed in `.env.example`; the Hono API uses the Supabase secret key only server-side and accepts comma-separated `CORS_ORIGIN` values.
 - Enable RLS on every `public` table. Views use `WITH (security_invoker = true)`. Never use `user_metadata` in RLS. Policies use `TO authenticated` with ownership predicates. `SECURITY DEFINER` helpers belong only in the non-exposed `private` schema.
 - Configure Vite with `base: '/ratify/'` and use `HashRouter` for GitHub Pages. The PKCE OAuth callback lands at the root before `#`.
 - User-facing UI copy is Portuguese (PT-BR); code, identifiers, and documentation are English.
