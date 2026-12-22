@@ -43,4 +43,8 @@ The API targets Vercel by default and can use the Cloud Run Dockerfile fallback.
 
 `.github/workflows/supabase-keepalive.yml` pings the Supabase REST API every five days to keep the free-tier project active. Configure repository secrets `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY`.
 
+## Scripts
+
+One-time Google Drive OAuth setup and historical bank statement import tools live in `scripts/`. See [scripts/README.md](scripts/README.md) for prerequisites, `--dry-run` previews, `--commit` imports, and sample CSV/JSON/OFX formats.
+
 See [AGENTS.md](AGENTS.md) for architecture invariants and exact repository conventions.
