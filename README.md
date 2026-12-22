@@ -1,15 +1,15 @@
-# Ratify — Rateio de Assinatura Spotify Família
+# Ratify — Spotify Family Cost-Sharing Ledger
 
 <p align="center">
-  <em>Ledger web para organizar o rateio mensal do Spotify Família entre amigos, com cálculo automático de créditos em meses, envio de comprovantes para Google Drive privado e importação de extratos bancários.</em>
+  <em>A web ledger for organizing monthly Spotify Family cost-sharing among friends, with automatic monthly credit calculation, private Google Drive receipt storage, and historical bank statement imports.</em>
 </p>
 
 <p align="center">
-  <a href="#funcionalidades-principais">Funcionalidades</a> ·
-  <a href="#stack-tecnológica">Stack</a> ·
-  <a href="#estrutura-do-projeto">Estrutura</a> ·
-  <a href="#como-executar-localmente">Executar Localmente</a> ·
-  <a href="#deploy">Deploy</a>
+  <a href="#key-features">Features</a> ·
+  <a href="#tech-stack">Stack</a> ·
+  <a href="#project-structure">Structure</a> ·
+  <a href="#running-locally">Local Setup</a> ·
+  <a href="#deployment">Deployment</a>
 </p>
 
 <p align="center">
@@ -22,133 +22,133 @@
 
 ---
 
-## Funcionalidades Principais
+## Key Features
 
-- **Controle de Créditos em Meses & Saldo Residual**:
-  - Todos os valores são armazenados em **centavos inteiros (`INTEGER`)**, evitando imprecisões de ponto flutuante.
-  - Pagamentos adiantados (ex.: 2 ou 3 meses de uma vez) ou valores quebrados são convertidos automaticamente em meses de crédito (`ROUND(amount_cents / unit_price_cents, 4)`), saldo residual em reais e mês coberto (**"Pago até"**).
-  - **Histórico de Preços (`plan_pricing`)**: inicia na cota de **R$ 6,81** (`681` centavos) e permite ao administrador registrar reajustes com data de vigência (`effective_from`), preservando o cálculo de pagamentos anteriores.
-- **Autoatendimento dos Participantes (Mobile-First)**:
-  - Autenticação via **Google OAuth** ou **E-mail e Senha** (Supabase Auth com PKCE), com vínculo automático do cadastro pré-existente pelo e-mail no primeiro login.
-  - **Simulador Instantâneo de Créditos**: ao digitar o valor do PIX, o participante vê em tempo real quantos meses de crédito serão adicionados e seu novo saldo projetado.
-  - **Card de Chave PIX** com cópia em 1 clique e histórico completo de lançamentos com status (**Adiantado**, **Em dia** ou **Pendente**).
-- **Comprovantes Privados no Google Drive (`drive.file`)**:
-  - Upload validado no servidor (JPG, PNG, WebP ou PDF até 5 MB), organizado automaticamente em subpastas `YYYY/MM` dentro de uma pasta privada no Google Drive do administrador, com nomeação padronizada (`YYYY-MM-DD_Nome_R$XX-XX.<ext>`).
-  - Utiliza **OAuth2 com escopo mínimo `drive.file`** (o app só enxerga a pasta criada por ele, sem acesso ao restante do Drive) e rollback automático caso a gravação no banco falhe.
-  - Os arquivos permanecem **privados** no Drive e são visualizados dentro do app via proxy autenticado (`GET /api/payments/:id/receipt`), restrito ao administrador ou ao próprio autor do pagamento.
-- **Crédito Imediato com Auditoria & Painel Admin**:
-  - Envios dos amigos já entram creditados na hora (`confirmed`), permitindo ao administrador visualizar o comprovante, editar valor/data (recalculando os créditos) ou fazer **estorno lógico** (`reverted` + motivo obrigatório), sem nunca apagar histórico.
-  - Gestão de participantes (`pix_aliases`), reajustes de preço, configuração de chave PIX/dia de vencimento e importação em lote de extratos bancários (**CSV, JSON e OFX**) com `--dry-run` e deduplicação idempotente via `external_ref`.
+- **Monthly Credit Tracking & Residual Balance**:
+  - All monetary values are stored as **integer cents (`INTEGER`)**, eliminating floating-point rounding drift.
+  - Advance payments (e.g. 2 or 3 months at once) and partial amounts are automatically converted into credited months (`ROUND(amount_cents / unit_price_cents, 4)`), residual balance, and coverage date (**paid until**).
+  - **Pricing History (`plan_pricing`)**: starts at **R$ 6.81** (`681` cents) per member and lets admins add new pricing rows with an `effective_from` date so historical calculations remain immutable.
+- **Mobile-First Member Self-Service**:
+  - Sign in with **Google OAuth** or **Email/Password** (Supabase Auth with PKCE), automatically linking pre-registered members by lowercase email on first login.
+  - **Live Credit Simulator**: typing a PIX amount immediately previews how many months of credit will be added and the projected balance.
+  - **One-Click PIX Copy Card** and chronological payment history with status badges (**Ahead**, **Up to date**, **Overdue**). *(User-facing UI copy is in Portuguese PT-BR.)*
+- **Private Google Drive Receipt Storage (`drive.file`)**:
+  - Server-validated receipt uploads (JPG, PNG, WebP, or PDF up to 5 MB) stored in `YYYY/MM` subfolders inside a private Google Drive folder using standardized filenames (`YYYY-MM-DD_Member-Name_R$XX-XX.<ext>`).
+  - Uses **OAuth2 with the minimal `drive.file` scope** (the app can only access the folder and files it creates) with automatic orphan-file rollback if the database insert fails.
+  - Receipts stay private in Drive and are streamed in-app through `GET /api/payments/:id/receipt`, restricted to admins and the payment owner.
+- **Immediate Credit with Admin Audit & Statement Import**:
+  - Member submissions are credited immediately (`confirmed`); admins can inspect receipts, edit amounts/dates (recalculating credits server-side), or soft-revert entries (`reverted` + required reason) without ever hard-deleting payment history.
+  - Admin panel for member management (`pix_aliases`), plan pricing updates, PIX/due-day settings, and batch bank statement imports (**CSV, JSON, and OFX**) with `--dry-run` previews and idempotent deduplication via `external_ref`.
 
 ---
 
-## Stack Tecnológica
+## Tech Stack
 
-| Camada | Tecnologias | Hospedagem |
+| Layer | Technologies | Hosting |
 | :--- | :--- | :--- |
 | **Frontend SPA** | React 19, Vite 6, TypeScript (`strict`), Tailwind CSS v4, React Router (`HashRouter`), Lucide Icons | **GitHub Pages** (`ratify.adiels.me`) |
-| **Backend API** | Node.js 22, Hono, TypeScript, Zod, `googleapis` (Drive API v3) | **Vercel Serverless** (`gru1`) ou **Google Cloud Run** (`Dockerfile`) |
-| **Banco & Auth** | Supabase PostgreSQL 17, Row-Level Security (RLS), `security_invoker` Views, Supabase Auth | **Supabase** (`sa-east-1`) |
-| **Pacote Compartilhado** | `@ratify/shared` (contratos TypeScript e matemática pura de créditos) | npm workspaces |
-| **Automação & CLI** | GitHub Actions (deploy Pages + keep-alive Supabase a cada 5 dias), scripts TypeScript (`tsx`) | GitHub Actions / CLI local |
+| **Backend API** | Node.js 22, Hono, TypeScript, Zod, `googleapis` (Drive API v3) | **Vercel Serverless** (`gru1`) or **Google Cloud Run** (`Dockerfile`) |
+| **Database & Auth** | Supabase PostgreSQL 17, Row-Level Security (RLS), `security_invoker` Views, Supabase Auth | **Supabase** (`sa-east-1`) |
+| **Shared Package** | `@ratify/shared` (shared TypeScript contracts and pure credit math) | npm workspaces |
+| **Automation & CLI** | GitHub Actions (Pages deploy + 5-day Supabase keep-alive), TypeScript CLI (`tsx`) | GitHub Actions / Local CLI |
 
 ---
 
-## Estrutura do Projeto
+## Project Structure
 
 ```text
 ratify/
-├── .agents/skills/             # Regras de domínio, segurança/Drive e importação para agentes
+├── .agents/skills/             # Domain, security/Drive, and bank-import rules for coding agents
 ├── .github/workflows/
-│   ├── deploy-pages.yml        # Build e deploy automático do frontend no GitHub Pages
-│   └── supabase-keepalive.yml  # Ping leve a cada 5 dias para manter o tier gratuito ativo
+│   ├── deploy-pages.yml        # Automated frontend build and deploy to GitHub Pages
+│   └── supabase-keepalive.yml  # Lightweight 5-day ping to keep free-tier Supabase active
 ├── apps/
-│   ├── api/                    # Backend Hono (Vercel Serverless + Dockerfile Cloud Run)
+│   ├── api/                    # Hono API (Vercel Serverless + Cloud Run Dockerfile)
 │   │   ├── src/
-│   │   │   ├── app.ts          # Entrypoint nativo Hono na Vercel (`export default app`)
-│   │   │   ├── middleware/     # Validação JWT Supabase e guarda de Admin
-│   │   │   ├── routes/         # Pagamentos, streaming privado de recibos e importação
-│   │   │   ├── services/       # Cliente Supabase Admin e serviço Google Drive OAuth2
-│   │   │   └── app.test.ts     # Testes unitários e de segurança das rotas
-│   │   ├── Dockerfile          # Fallback pronto para Google Cloud Run
+│   │   │   ├── app.ts          # Native Vercel Hono entrypoint (`export default app`)
+│   │   │   ├── middleware/     # Supabase JWT validation and admin guard
+│   │   │   ├── routes/         # Payments, private receipt streaming, and batch import
+│   │   │   ├── services/       # Supabase admin client and Google Drive OAuth2 service
+│   │   │   └── app.test.ts     # Route and security unit tests
+│   │   ├── Dockerfile          # Ready-to-use Google Cloud Run fallback
 │   │   └── vercel.json
-│   └── web/                    # Frontend React + Vite + Tailwind (identidade Cobalt Hi-Fi)
-│       ├── public/CNAME        # Domínio personalizado (ratify.adiels.me)
+│   └── web/                    # React + Vite + Tailwind SPA (Cobalt Hi-Fi design system)
+│       ├── public/CNAME        # Custom domain (ratify.adiels.me)
 │       └── src/
-│           ├── components/     # Track Strip, modal de pagamento e visualizador de recibos
-│           ├── context/        # AuthContext (Supabase PKCE + vínculo de membro)
-│           ├── lib/            # Cliente Supabase, cliente da API e formatadores PT-BR
-│           └── pages/          # Login, Acesso Pendente, Dashboard e Painel Admin
+│           ├── components/     # Track Strip hero, payment modal, and private receipt viewer
+│           ├── context/        # AuthContext (Supabase PKCE + member linking)
+│           ├── lib/            # Supabase client, API client, and BRL formatters
+│           └── pages/          # Login, Pending Access, Dashboard, and Admin Panel
 ├── packages/
-│   └── shared/                 # Tipos compartilhados, cálculo de créditos e testes unitários
+│   └── shared/                 # Shared types, pure credit math, and unit tests
 ├── scripts/
-│   ├── setup-drive-oauth.ts    # Setup único OAuth2 (drive.file) + criação da pasta privada
-│   ├── import-statement.ts     # Importador CLI de extratos (CSV/JSON/OFX) com --dry-run
+│   ├── setup-drive-oauth.ts    # One-time OAuth2 (`drive.file`) setup + private folder creation
+│   ├── import-statement.ts     # Bank statement CLI importer (CSV/JSON/OFX) with `--dry-run`
 │   └── README.md
 └── supabase/
     └── migrations/
-        └── 0001_initial_schema.sql  # Tabelas, triggers, RLS e view member_balances
+        └── 0001_initial_schema.sql  # Tables, triggers, RLS policies, and `member_balances` view
 ```
 
 ---
 
-## Como Executar Localmente
+## Running Locally
 
-### Pré-requisitos
-- **Node.js** `>= 20` e **npm**
-- Projeto no **Supabase** com a migration `supabase/migrations/0001_initial_schema.sql` aplicada
-- Credenciais OAuth2 do **Google Cloud** com a Google Drive API habilitada
+### Prerequisites
+- **Node.js** `>= 20` and **npm**
+- A **Supabase** project with `supabase/migrations/0001_initial_schema.sql` applied
+- **Google Cloud** OAuth2 credentials with the Google Drive API enabled
 
-### 1. Instalar dependências
+### 1. Install dependencies
 ```bash
 npm install
 ```
 
-### 2. Configurar variáveis de ambiente
-Use `.env.example` como referência:
-- **Frontend (`apps/web/.env`)**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL` e `VITE_BASE_PATH`.
-- **Backend (`apps/api/.env`)**: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`, `CORS_ORIGIN` e `PORT`.
+### 2. Configure environment variables
+Use `.env.example` as a reference:
+- **Frontend (`apps/web/.env`)**: `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, `VITE_API_BASE_URL`, and `VITE_BASE_PATH`.
+- **Backend (`apps/api/.env`)**: `SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`, `GOOGLE_DRIVE_REFRESH_TOKEN`, `GOOGLE_DRIVE_FOLDER_ID`, `CORS_ORIGIN`, and `PORT`.
 
-Para gerar o `GOOGLE_DRIVE_REFRESH_TOKEN` e criar a pasta privada no Google Drive em 1 comando, consulte [scripts/README.md](./scripts/README.md):
+To generate `GOOGLE_DRIVE_REFRESH_TOKEN` and create the private Google Drive folder in one command, see [scripts/README.md](./scripts/README.md):
 ```bash
 GOOGLE_CLIENT_ID="..." GOOGLE_CLIENT_SECRET="..." npx tsx scripts/setup-drive-oauth.ts
 ```
 
-### 3. Iniciar os servidores de desenvolvimento
-Em um terminal, inicie o backend Hono (porta `8080`):
+### 3. Start the dev servers
+In one terminal, start the Hono API (port `8080`):
 ```bash
 npm run dev:api
 ```
 
-Em outro terminal, inicie o frontend Vite:
+In a second terminal, start the Vite frontend:
 ```bash
 npm run dev:web
 ```
 
 ---
 
-## Scripts Disponíveis
+## Available Scripts
 
-- `npm run dev:api`: Inicia a API Hono em modo watch (`http://localhost:8080`).
-- `npm run dev:web`: Inicia o frontend React + Vite em modo desenvolvimento.
-- `npm run build`: Compila `@ratify/shared`, `@ratify/api` e `@ratify/web`.
-- `npm test`: Executa todos os testes unitários e de rotas (`packages/shared` + `apps/api`).
-- `npm run typecheck`: Executa a verificação estrita de tipos TypeScript em todos os workspaces.
-- `npx tsx scripts/import-statement.ts --file <extrato.csv>`: Pré-visualiza (`--dry-run`) a importação de um extrato bancário antes de gravar com `--commit`.
-
----
-
-## Deploy
-
-1. **Frontend no GitHub Pages (`https://ratify.adiels.me`)**:
-   - Automatizado via `.github/workflows/deploy-pages.yml` a cada push na `main` (com `apps/web/public/CNAME` e `VITE_BASE_PATH=/`).
-   - Configure as variáveis/secrets `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY` e `VITE_API_BASE_URL` no repositório.
-2. **Backend na Vercel (padrão) ou Google Cloud Run**:
-   - Na **Vercel**: aponte o *Root Directory* para `apps/api` (região `gru1`) e adicione as variáveis de servidor listadas em `.env.example`.
-   - No **Cloud Run**: utilize o `apps/api/Dockerfile` incluído no repositório.
-3. **Keep-Alive do Supabase**:
-   - `.github/workflows/supabase-keepalive.yml` executa uma leitura leve a cada 5 dias usando os secrets `SUPABASE_URL` e `SUPABASE_PUBLISHABLE_KEY`, evitando pausa por inatividade no plano gratuito.
+- `npm run dev:api`: Starts the Hono API in watch mode (`http://localhost:8080`).
+- `npm run dev:web`: Starts the React + Vite frontend dev server.
+- `npm run build`: Builds `@ratify/shared`, `@ratify/api`, and `@ratify/web`.
+- `npm test`: Runs all unit and route tests (`packages/shared` + `apps/api`).
+- `npm run typecheck`: Runs strict TypeScript type-checking across all workspaces.
+- `npx tsx scripts/import-statement.ts --file <statement.csv>`: Previews (`--dry-run`) a bank statement import before writing with `--commit`.
 
 ---
 
-> Para convenções técnicas, invariantes de arquitetura e regras de desenvolvimento assistido por agentes, consulte [AGENTS.md](./AGENTS.md).
+## Deployment
+
+1. **Frontend on GitHub Pages (`https://ratify.adiels.me`)**:
+   - Automated via `.github/workflows/deploy-pages.yml` on every push to `main` (with `apps/web/public/CNAME` and `VITE_BASE_PATH=/`).
+   - Configure repository variables/secrets `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`, and `VITE_API_BASE_URL`.
+2. **Backend on Vercel (default) or Google Cloud Run**:
+   - **Vercel**: point Root Directory to `apps/api` (region `gru1`) and configure the server environment variables from `.env.example`.
+   - **Cloud Run**: deploy using the included `apps/api/Dockerfile`.
+3. **Supabase Keep-Alive**:
+   - `.github/workflows/supabase-keepalive.yml` performs a lightweight read every 5 days using `SUPABASE_URL` and `SUPABASE_PUBLISHABLE_KEY` secrets to prevent free-tier pausing.
+
+---
+
+> For technical invariants, architecture rules, and agent workflow conventions, see [AGENTS.md](./AGENTS.md).
