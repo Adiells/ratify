@@ -31,6 +31,10 @@ npm run dev:api
 
 In a second terminal, start the frontend with `npm run dev:web`. Build, test, and typecheck workspace packages with `npm run build`, `npm test`, and `npm run typecheck`.
 
+The API requires `SUPABASE_URL`, the server-only `SUPABASE_SECRET_KEY`, Google OAuth client credentials, a Drive refresh token, and a private Drive folder ID. `CORS_ORIGIN` accepts a comma-separated origin list (use `*` for local development); `PORT` defaults to `8080`. Keep these values on the server. The Drive OAuth grant uses the `drive.file` scope. Receipts are proxied through the authenticated API.
+
+API workspace checks can be run with `npm run typecheck --workspace=apps/api`, `npm run build --workspace=apps/api`, and `npm test --workspace=apps/api`.
+
 ## Deployment
 
 The web app targets GitHub Pages. The API targets Vercel by default and can use the Cloud Run Dockerfile fallback.
