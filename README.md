@@ -31,7 +31,7 @@
 - **Mobile-First Member Self-Service**:
   - Sign in with **Google OAuth** or **Email/Password** (Supabase Auth with PKCE), automatically linking pre-registered members by lowercase email on first login.
   - **Live Credit Simulator**: typing a PIX amount immediately previews how many months of credit will be added and the projected balance.
-  - **One-Click PIX Copy Card** and chronological payment history with status badges (**Ahead**, **Up to date**, **Overdue**). *(User-facing UI copy is in Portuguese PT-BR.)*
+  - **One-Click PIX QR Code & Copy-Paste Card**, Light/Dark mode toggle (zero-FOUC), interactive 12-month Track Strip, option to pay on behalf of another active member, and chronological payment history with status badges (**Ahead**, **Up to date**, **Overdue**). *(User-facing UI copy is in Portuguese PT-BR.)*
 - **Private Google Drive Receipt Storage (`drive.file`)**:
   - Server-validated receipt uploads (JPG, PNG, WebP, or PDF up to 5 MB) stored in `YYYY/MM` subfolders inside a private Google Drive folder using standardized filenames (`YYYY-MM-DD_Member-Name_R$XX-XX.<ext>`).
   - Uses **OAuth2 with the minimal `drive.file` scope** (the app can only access the folder and files it creates) with automatic orphan-file rollback if the database insert fails.

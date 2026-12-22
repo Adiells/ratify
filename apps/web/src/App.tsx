@@ -1,39 +1,43 @@
+import { lazy, Suspense } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { ConfigScreen } from './components/ConfigScreen';
+import { ToastProvider } from './components/ToastProvider';
 import { AuthProvider, useAuth } from './context/AuthContext';
+import { ThemeProvider } from './context/ThemeContext';
 import { isSupabaseConfigured } from './lib/supabase';
-import { AdminPage } from './pages/AdminPage';
 import { DashboardPage } from './pages/DashboardPage';
 import { LoginPage } from './pages/LoginPage';
 import { PendingAccessView } from './pages/PendingAccessView';
+import { PrivacyPage } from './pages/PrivacyPage';
+import { TermsPage } from './pages/TermsPage';
 
-function AppRoutes() {
+const AdminPage = lazy(() =>
+  import('./pages/AdminPage').then((mod) => ({ default: mod.AdminPage })),
+);
+
+function FullscreenLoader({ label = 'Carregando...' }: { label?: string }) {
+  return (
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 text-ink-muted">
+      <Loader2 className="h-7 w-7 animate-spin text-cobalt" />
+      <p className="text-sm font-medium">{label}</p>
+    </div>
+  );
+}
+
+function ProtectedAppRoutes() {
   const { session, member, loading } = useAuth();
 
   if (loading) {
-    return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-3 text-ink-muted">
-        <Loader2 className="h-7 w-7 animate-spin text-cobalt" />
-        <p className="text-sm font-medium">Verificando sessão...</p>
-      </div>
-    );
+    return <FullscreenLoader label="Verificando sessão..." />;
   }
 
   if (!session) {
-    return (
-      <Routes>
-        <Route path="*" element={<LoginPage />} />
-      </Routes>
-    );
+    return <LoginPage />;
   }
 
   if (!member) {
-    return (
-      <Routes>
-        <Route path="*" element={<PendingAccessView />} />
-      </Routes>
-    );
+    return <PendingAccessView />;
   }
 
   const isAdmin = member.role === 'admin';
@@ -43,7 +47,15 @@ function AppRoutes() {
       <Route path="/" element={<DashboardPage />} />
       <Route
         path="/admin"
-        element={isAdmin ? <AdminPage /> : <Navigate to="/" replace />}
+        element={
+          isAdmin ? (
+            <Suspense fallback={<FullscreenLoader label="Abrindo painel Admin..." />}>
+              <AdminPage />
+            </Suspense>
+          ) : (
+            <Navigate to="/" replace />
+          )
+        }
       />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
@@ -51,15 +63,28 @@ function AppRoutes() {
 }
 
 export function App() {
-  if (!isSupabaseConfigured) {
-    return <ConfigScreen />;
-  }
-
   return (
-    <HashRouter>
-      <AuthProvider>
-        <AppRoutes />
-      </AuthProvider>
-    </HashRouter>
+    <ThemeProvider>
+      <ToastProvider>
+        <HashRouter>
+          <Routes>
+            <Route path="/privacidade" element={<PrivacyPage />} />
+            <Route path="/termos" element={<TermsPage />} />
+            <Route
+              path="*"
+              element={
+                isSupabaseConfigured ? (
+                  <AuthProvider>
+                    <ProtectedAppRoutes />
+                  </AuthProvider>
+                ) : (
+                  <ConfigScreen />
+                )
+              }
+            />
+          </Routes>
+        </HashRouter>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }

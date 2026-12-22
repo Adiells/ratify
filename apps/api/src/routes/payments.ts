@@ -48,7 +48,6 @@ export function createPaymentRoutes(deps: PaymentDeps) {
     const receipt = form.get('receipt');
     const parsed = z.object({ paid_at: date, amount_cents: positiveCents, notes: z.string().optional(), member_id: z.string().uuid().optional() }).safeParse({ paid_at: paidAt, amount_cents: amount, notes: notes || undefined, member_id: override || undefined });
     if (!parsed.success) return c.json({ error: 'Invalid payment fields', details: parsed.error.flatten() }, 400);
-    if (parsed.data.member_id && member.role !== 'admin') return c.json({ error: 'Forbidden' }, 403);
     if (receipt && !(receipt instanceof File)) return c.json({ error: 'Invalid receipt' }, 400);
     if (!receipt && member.role !== 'admin') return c.json({ error: 'Receipt is required' }, 400);
     if (receipt instanceof File && !ALLOWED_RECEIPT_MIME_TYPES.includes(receipt.type as any)) return c.json({ error: 'Unsupported receipt MIME type' }, 415);
@@ -56,9 +55,16 @@ export function createPaymentRoutes(deps: PaymentDeps) {
     const receiptBuffer = receipt instanceof File ? Buffer.from(await receipt.arrayBuffer()) : undefined;
     if (receipt instanceof File && !hasExpectedSignature(receipt.type, receiptBuffer!)) return c.json({ error: 'Receipt content does not match its MIME type' }, 415);
     const targetId = parsed.data.member_id ?? member.id;
-    const { data: target, error: memberError } = await deps.supabase.from('members').select('id,display_name').eq('id', targetId).maybeSingle();
+    const { data: target, error: memberError } = await deps.supabase.from('members').select('id,display_name,is_active').eq('id', targetId).maybeSingle();
     if (memberError) return c.json({ error: 'Member lookup failed' }, 500);
-    if (!target) return c.json({ error: 'Member not found' }, 404);
+    if (!target || (target.is_active === false && member.role !== 'admin')) return c.json({ error: 'Member not found' }, 404);
+    const paidForOther = targetId !== member.id;
+    const payerName = typeof member.display_name === 'string' && member.display_name.trim() ? member.display_name.trim() : member.email;
+    const finalNotes = paidForOther
+      ? parsed.data.notes?.trim()
+        ? `Pago por ${payerName} · ${parsed.data.notes.trim()}`
+        : `Pago por ${payerName}`
+      : (parsed.data.notes ?? null);
     let file: { fileId: string; webViewLink: string | null } | undefined;
     try {
       const price = await unitPrice(deps.supabase, parsed.data.paid_at);
@@ -66,7 +72,7 @@ export function createPaymentRoutes(deps: PaymentDeps) {
       if (receipt instanceof File) {
         file = await deps.drive.uploadReceipt({ buffer: receiptBuffer!, mimeType: receipt.type, paidAt: parsed.data.paid_at, fileName: buildReceiptFileName(parsed.data.paid_at, target.display_name, parsed.data.amount_cents, extensionFor(receipt.type, receipt.name)) });
       }
-      const row = { member_id: targetId, paid_at: parsed.data.paid_at, amount_cents: parsed.data.amount_cents, unit_price_cents: price, months_credited: months, status: 'confirmed', source: parsed.data.member_id ? 'admin_manual' : 'member_submission', receipt_drive_file_id: file?.fileId ?? null, receipt_drive_url: file?.webViewLink ?? null, receipt_file_name: receipt instanceof File ? receipt.name : null, receipt_mime_type: receipt instanceof File ? receipt.type : null, notes: parsed.data.notes ?? null, created_by: c.get('authUserId') };
+      const row = { member_id: targetId, paid_at: parsed.data.paid_at, amount_cents: parsed.data.amount_cents, unit_price_cents: price, months_credited: months, status: 'confirmed', source: member.role === 'admin' && !receipt ? 'admin_manual' : 'member_submission', receipt_drive_file_id: file?.fileId ?? null, receipt_drive_url: file?.webViewLink ?? null, receipt_file_name: receipt instanceof File ? receipt.name : null, receipt_mime_type: receipt instanceof File ? receipt.type : null, notes: finalNotes, created_by: c.get('authUserId') };
       const inserted = await deps.supabase.from('payments').insert(row).select('*').single();
       if (inserted.error) {
         console.error('Payment insert failed', inserted.error);
@@ -88,7 +94,8 @@ export function createPaymentRoutes(deps: PaymentDeps) {
     if (error) return c.json({ error: 'Payment lookup failed' }, 500);
     if (!payment || !payment.receipt_drive_file_id) return c.json({ error: 'Receipt not found' }, 404);
     const member = c.get('member');
-    if (member.role !== 'admin' && payment.member_id !== member.id) return c.json({ error: 'Forbidden' }, 403);
+    const authUserId = c.get('authUserId');
+    if (member.role !== 'admin' && payment.member_id !== member.id && payment.created_by !== authUserId) return c.json({ error: 'Forbidden' }, 403);
     try {
       const receipt = await deps.drive.streamReceipt(payment.receipt_drive_file_id);
       return new Response(receipt.stream as any, { headers: { 'Content-Type': receipt.mimeType, 'Content-Disposition': `inline; filename*=UTF-8''${encodeURIComponent(receipt.name)}`, 'Cache-Control': 'private, no-store' } });

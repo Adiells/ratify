@@ -1,4 +1,5 @@
-import { Plus, Disc3 } from 'lucide-react';
+import { useState } from 'react';
+import { CalendarClock, Plus, Disc3 } from 'lucide-react';
 import { addMonths, formatCurrencyBrl } from '@ratify/shared';
 import type { MemberBalance } from '@ratify/shared';
 import {
@@ -15,6 +16,7 @@ interface ClubPassHeroProps {
   groupName: string;
   balance: MemberBalance | null;
   currentShareCents: number;
+  dueDay?: string;
   onOpenPaymentModal: () => void;
 }
 
@@ -89,6 +91,7 @@ export function ClubPassHero({
   groupName,
   balance,
   currentShareCents,
+  dueDay = '14',
   onOpenPaymentModal,
 }: ClubPassHeroProps) {
   const creditMonths = balance?.credit_balance_months ?? 0;
@@ -97,6 +100,23 @@ export function ClubPassHero({
   const status = deriveBalanceStatus(creditMonths);
   const headline = formatBalanceHeadline(fullMonths, creditMonths);
   const tracks = buildTrackWindow(balance, currentShareCents);
+  const [selectedIso, setSelectedIso] = useState<string | null>(null);
+
+  const selectedSlot =
+    tracks.find((slot) => slot.isoMonth === selectedIso) ??
+    tracks.find((slot) => slot.isCurrent) ??
+    tracks[0];
+
+  const selectedDescription =
+    selectedSlot.state === 'covered'
+      ? selectedSlot.isCurrent
+        ? 'Mês atual totalmente coberto.'
+        : 'Mês coberto pelos seus créditos.'
+      : selectedSlot.state === 'partial'
+        ? `Crédito parcial de ${formatCurrencyBrl(Math.max(0, residualCents))} acumulado para este mês.`
+        : selectedSlot.state === 'overdue'
+          ? 'Mês pendente de pagamento.'
+          : 'Ciclo futuro ainda não vencido.';
 
   const badgeStyles =
     status === 'ahead'
@@ -108,7 +128,7 @@ export function ClubPassHero({
   return (
     <section
       aria-label="Carteirinha de créditos do clube"
-      className="club-pass-surface relative overflow-hidden rounded-3xl border border-white/10 p-5 text-white shadow-lg shadow-pass/15 sm:p-7"
+      className="club-pass-surface animate-fade-up relative overflow-hidden rounded-3xl border border-white/10 p-5 text-white shadow-lg shadow-pass/20 sm:p-7"
     >
       {/* Subtle cassette/pass top registration notch */}
       <div
@@ -161,7 +181,7 @@ export function ClubPassHero({
             ) : null}
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1.5 text-sm text-white/80">
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 text-sm text-white/80">
             <span>
               Pago até{' '}
               <strong className="tabular-nums-mono font-semibold text-white">
@@ -179,22 +199,32 @@ export function ClubPassHero({
                 {formatCurrencyBrl(currentShareCents)}
               </strong>
             </span>
+            <span className="text-white/25" aria-hidden="true">
+              |
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <CalendarClock className="h-3.5 w-3.5 text-[#73A3FF]" aria-hidden="true" />
+              Vence dia{' '}
+              <strong className="tabular-nums-mono font-semibold text-white">
+                {dueDay}
+              </strong>
+            </span>
           </div>
         </div>
 
         <button
           type="button"
           onClick={onOpenPaymentModal}
-          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-cobalt px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-cobalt/30 transition-colors hover:bg-cobalt-hover focus-visible:outline-white sm:w-auto cursor-pointer"
+          className="inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-cobalt px-5 py-3.5 text-sm font-bold text-white shadow-md shadow-cobalt/30 transition-all hover:bg-cobalt-hover active:scale-[0.99] focus-visible:outline-white sm:w-auto cursor-pointer"
         >
           <Plus className="h-4 w-4 stroke-[2.5]" aria-hidden="true" />
           <span>Registrar pagamento</span>
         </button>
       </div>
 
-      {/* Signature Element: 12-Month Cassette Track Strip */}
+      {/* Signature Element: Interactive 12-Month Cassette Track Strip */}
       <div className="mt-7 rounded-2xl border border-white/10 bg-[#0D1A33]/75 p-3.5 sm:p-4">
-        <div className="mb-2.5 flex items-center justify-between text-[11px] font-medium text-white/60">
+        <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px] font-medium text-white/60">
           <span className="uppercase tracking-[0.12em]">
             Faixas de cobertura (12 meses)
           </span>
@@ -217,24 +247,20 @@ export function ClubPassHero({
           aria-label="Linha do tempo de meses cobertos"
         >
           {tracks.map((slot) => {
-            const stateTitle =
-              slot.state === 'covered'
-                ? 'Mês coberto'
-                : slot.state === 'partial'
-                  ? 'Crédito parcial'
-                  : slot.state === 'overdue'
-                    ? 'Mês pendente'
-                    : 'Mês futuro';
-
+            const isSelected = selectedSlot.isoMonth === slot.isoMonth;
             return (
-              <div
+              <button
                 key={slot.isoMonth}
+                type="button"
                 role="listitem"
-                title={`${slot.month}/${slot.yearShort} — ${stateTitle}`}
-                className={`relative flex flex-col justify-between rounded-xl border px-1.5 py-2 text-center transition-colors ${
-                  slot.isCurrent
-                    ? 'border-[#73A3FF] bg-white/10 ring-1 ring-[#73A3FF]/40'
-                    : 'border-white/8 bg-white/[0.03]'
+                aria-pressed={isSelected}
+                onClick={() => setSelectedIso(slot.isoMonth)}
+                className={`relative flex flex-col justify-between rounded-xl border px-1.5 py-2 text-center transition-all cursor-pointer ${
+                  isSelected
+                    ? 'border-[#73A3FF] bg-white/14 ring-1 ring-[#73A3FF]/50'
+                    : slot.isCurrent
+                      ? 'border-[#73A3FF]/60 bg-white/8 hover:bg-white/12'
+                      : 'border-white/8 bg-white/[0.03] hover:border-white/20 hover:bg-white/[0.07]'
                 }`}
               >
                 {slot.isCurrent ? (
@@ -248,14 +274,14 @@ export function ClubPassHero({
                 {/* Track meter bar */}
                 <div className="mx-auto h-2 w-full overflow-hidden rounded-full bg-white/12">
                   {slot.state === 'covered' ? (
-                    <div className="h-full w-full rounded-full bg-[#18B88F]" />
+                    <div className="h-full w-full rounded-full bg-[#18B88F] transition-all duration-300" />
                   ) : slot.state === 'partial' ? (
                     <div
-                      className="h-full rounded-full bg-[#E69D2E]"
+                      className="h-full rounded-full bg-[#E69D2E] transition-all duration-300"
                       style={{ width: `${Math.round(slot.partialRatio * 100)}%` }}
                     />
                   ) : slot.state === 'overdue' ? (
-                    <div className="h-full w-full rounded-full bg-[#E5535E]/90" />
+                    <div className="h-full w-full rounded-full bg-[#E5535E]/90 transition-all duration-300" />
                   ) : null}
                 </div>
 
@@ -265,9 +291,17 @@ export function ClubPassHero({
                 <span className="tabular-nums-mono block text-[9px] text-white/45">
                   {slot.yearShort}
                 </span>
-              </div>
+              </button>
             );
           })}
+        </div>
+
+        {/* Interactive detail bar for tapped/selected month */}
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-white/8 pt-2.5 text-xs text-white/75">
+          <span className="tabular-nums-mono font-semibold text-white">
+            {selectedSlot.month}/20{selectedSlot.yearShort}
+          </span>
+          <span className="text-right text-white/75">{selectedDescription}</span>
         </div>
       </div>
     </section>

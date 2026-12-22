@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
-import { AlertCircle, CheckCircle2, Loader2, Lock, Mail } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { AlertCircle, CheckCircle2, Loader2, Lock, Mail, ShieldCheck } from 'lucide-react';
 import { BrandMark } from '../components/BrandMark';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { getOAuthRedirectUrl, supabase } from '../lib/supabase';
 
 type AuthMode = 'signin' | 'signup';
@@ -80,27 +82,69 @@ export function LoginPage() {
   }
 
   return (
-    <div className="flex min-h-dvh flex-col items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md">
-        {/* Top club pass header */}
-        <div className="club-pass-surface rounded-t-3xl border border-b-0 border-white/10 px-6 py-7 text-white">
-          <BrandMark inverted subtitle="Plano Família • Controle de créditos" />
-          <h1 className="mt-5 font-display text-2xl font-extrabold leading-tight text-white">
-            Acompanhe seus meses pagos e envie seu PIX em segundos.
-          </h1>
-          <p className="mt-2 text-sm text-white/75">
-            Entre com o mesmo e-mail cadastrado pelo administrador do grupo.
-          </p>
+    <div className="relative flex min-h-dvh flex-col items-center justify-center px-4 py-8 sm:py-12">
+      <div className="fixed right-4 top-4 z-20 sm:right-6 sm:top-6">
+        <ThemeToggle compact />
+      </div>
+
+      <div className="animate-fade-up grid w-full max-w-4xl overflow-hidden rounded-3xl border border-line bg-surface shadow-2xl shadow-pass/15 lg:grid-cols-12">
+        {/* Left Editorial Club Pass Panel */}
+        <div className="club-pass-surface relative flex flex-col justify-between p-6 text-white sm:p-8 lg:col-span-6">
+          <div>
+            <BrandMark inverted subtitle="Plano Família • Controle de créditos" />
+            <h1 className="mt-6 font-display text-2xl font-extrabold leading-tight text-white sm:text-3xl">
+              Seus créditos em meses, sem planilhas nem cobranças perdidas.
+            </h1>
+            <p className="mt-3 text-sm leading-relaxed text-white/75">
+              Entre com o mesmo e-mail cadastrado pelo administrador do grupo para
+              acompanhar sua cobertura, pagar via PIX e enviar seu comprovante em
+              segundos.
+            </p>
+          </div>
+
+          {/* Stylized Track Strip preview */}
+          <div className="mt-7 hidden rounded-2xl border border-white/10 bg-[#0D1A33]/75 p-4 lg:block">
+            <div className="mb-2.5 flex items-center justify-between text-[10px] font-semibold uppercase tracking-[0.14em] text-white/60">
+              <span>Exemplo de cobertura</span>
+              <span className="text-[#7CF0CE]">+2 meses adiantado</span>
+            </div>
+            <div className="grid grid-cols-6 gap-1.5">
+              {['Out', 'Nov', 'Dez', 'Jan', 'Fev', 'Mar'].map((m, idx) => (
+                <div
+                  key={m}
+                  className={`rounded-xl border px-1.5 py-2 text-center ${
+                    idx === 2
+                      ? 'border-[#73A3FF] bg-white/12'
+                      : 'border-white/8 bg-white/[0.03]'
+                  }`}
+                >
+                  <div className="h-1.5 w-full rounded-full bg-white/15 overflow-hidden">
+                    {idx <= 4 ? (
+                      <div className="h-full w-full rounded-full bg-[#18B88F]" />
+                    ) : null}
+                  </div>
+                  <span className="tabular-nums-mono mt-1.5 block text-[10px] font-semibold text-white/85">
+                    {m}
+                  </span>
+                </div>
+              ))}
+            </div>
+            <p className="mt-3 flex items-center gap-1.5 text-[11px] text-white/65">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#7CF0CE]" />
+              Comprovantes armazenados em pasta privada com acesso restrito.
+            </p>
+          </div>
         </div>
 
-        {/* Auth Card */}
-        <div className="rounded-b-3xl border border-line bg-surface p-6 shadow-xl shadow-pass/10 sm:p-7">
-          <button
-            type="button"
-            disabled={oauthLoading || loading}
-            onClick={() => void handleGoogleLogin()}
-            className="flex w-full items-center justify-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-bold text-ink shadow-2xs transition-colors hover:bg-canvas disabled:opacity-60 cursor-pointer"
-          >
+        {/* Right Auth Card */}
+        <div className="flex flex-col justify-between p-6 sm:p-8 lg:col-span-6">
+          <div>
+            <button
+              type="button"
+              disabled={oauthLoading || loading}
+              onClick={() => void handleGoogleLogin()}
+              className="flex w-full items-center justify-center gap-3 rounded-2xl border border-line bg-surface px-4 py-3 text-sm font-bold text-ink shadow-2xs transition-colors hover:bg-canvas disabled:opacity-60 cursor-pointer"
+            >
             {oauthLoading ? (
               <Loader2 className="h-4 w-4 animate-spin text-cobalt" />
             ) : (
@@ -253,6 +297,17 @@ export function LoginPage() {
               <span>{mode === 'signin' ? 'Entrar na conta' : 'Criar conta'}</span>
             </button>
           </form>
+          </div>
+
+          <div className="mt-6 flex items-center justify-center gap-4 border-t border-line pt-4 text-xs text-ink-muted">
+            <Link to="/privacidade" className="transition-colors hover:text-ink">
+              Política de Privacidade
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/termos" className="transition-colors hover:text-ink">
+              Termos de Uso
+            </Link>
+          </div>
         </div>
       </div>
     </div>
